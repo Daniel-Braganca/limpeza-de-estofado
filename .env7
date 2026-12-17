@@ -1,0 +1,25 @@
+﻿# Ambiente
+NODE_ENV=development
+
+# API
+API_PORT=3001
+PORT=3001
+API_PREFIX=/api/v1
+JWT_SECRET=troque-esta-chave-em-producao
+JWT_REFRESH_SECRET=troque-esta-chave-refresh-em-producao
+JWT_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
+CORS_ORIGIN=http://localhost:5173
+ADMIN_EMAIL=admin@bragancahigieclean.com.br
+ADMIN_PASSWORD=admin123
+
+# Banco (PostgreSQL)
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/estofaflow?schema=public"
+
+# Uploads (local em dev; em prod usar S3/R2)
+STORAGE_DRIVER=local
+STORAGE_LOCAL_PATH=./uploads
+
+# Web
+VITE_API_URL=http://localhost:3001/api/v1
+VITE_APP_NAME=Bragança Higi&Clean

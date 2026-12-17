@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "dev:api": "npm run dev -w apps/api",
-    "build": "npm run build -w apps/web && npm run build -w apps/api",
+    "build": "npm run build:web",
     "build:web": "npm run build -w apps/web",
     "build:api": "npm run build -w apps/api"
   },
