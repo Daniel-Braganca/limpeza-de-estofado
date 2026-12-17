@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  WAITING_APPROVAL
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum WorkOrderStatus {
+  OPEN
+  SCHEDULED
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  EN_ROUTE
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+enum PaymentMethod {
+  PIX
+  CASH
+  CREDIT
+  DEBIT
+  TRANSFER
+}
+
+enum ReceivableStatus {
+  PENDING
+  PARTIAL
+  PAID
+  CANCELED
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+enum PhotoKind {
+  BEFORE
+  AFTER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ADMIN)
+  active       Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model CompanySettings {
+  id                   String  @id @default("default")
+  name                 String  @default("Bragança Higi&Clean")
+  tradeName            String? @default("Bragança Higi&Clean")
+  logoUrl              String?
+  phone                String? @default("(22) 99737-0144")
+  whatsapp             String? @default("5522997370144")
+  email                String?
+  instagram            String? @default("https://www.instagram.com/braganca_higieclean/")
+  cep                  String?
+  street               String?
+  number               String?
+  complement           String?
+  neighborhood         String?
+  city                 String?
+  state                String?
+  document             String?
+  pixKey               String?
+  paymentInfo          String?
+  defaultTerms         String?
+  defaultQuoteNotes    String?
+  whatsappTemplates    Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String?
+  whatsapp     String?
+  cpf          String?
+  email        String?
+  cep          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+  notes        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  quotes       Quote[]
+  workOrders   WorkOrder[]
+  appointments Appointment[]
+  receivables  Receivable[]
+  payments     Payment[]
+
+  @@index([name])
+  @@index([phone])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  category    String?
+  basePrice   Decimal  @db.Decimal(10,2)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  quoteItems  QuoteItem[]
+  workOrderItems WorkOrderItem[]
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  code          Int         @unique @default(autoincrement())
+  customerId    String
+  customer      Customer    @relation(fields: [customerId], references: [id])
+  status        QuoteStatus @default(DRAFT)
+  issuedAt      DateTime    @default(now())
+  validUntil    DateTime?
+  subtotal      Decimal     @db.Decimal(10,2) @default(0)
+  discount      Decimal     @db.Decimal(10,2) @default(0)
+  total         Decimal     @db.Decimal(10,2) @default(0)
+  expectedPaymentMethod PaymentMethod?
+  notes         String?
+  terms         String?
+  createdById   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         QuoteItem[]
+  workOrder     WorkOrder?
+
+  @@index([customerId, status])
+}
+
+model QuoteItem {
+  id            String   @id @default(cuid())
+  quoteId       String
+  quote         Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  serviceId     String?
+  service       Service? @relation(fields: [serviceId], references: [id])
+  description   String
+  upholsteryType String?
+  quantity      Int      @default(1)
+  unitPrice     Decimal  @db.Decimal(10,2)
+  total         Decimal  @db.Decimal(10,2)
+}
+
+model WorkOrder {
+  id            String          @id @default(cuid())
+  number        Int             @unique @default(autoincrement())
+  customerId    String
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  quoteId       String?         @unique
+  quote         Quote?          @relation(fields: [quoteId], references: [id])
+  appointmentId String?         @unique
+  addressSnapshot Json?
+  scheduledAt   DateTime?
+  executedAt    DateTime?
+  status        WorkOrderStatus @default(OPEN)
+  subtotal      Decimal         @db.Decimal(10,2) @default(0)
+  discount      Decimal         @db.Decimal(10,2) @default(0)
+  total         Decimal         @db.Decimal(10,2) @default(0)
+  paymentMethod PaymentMethod?
+  technicalNotes String?
+  createdById   String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  items         WorkOrderItem[]
+  details       WorkOrderServiceDetail[]
+  photos        WorkOrderPhoto[]
+  receivable    Receivable?
+  payments      Payment[]
+  stockMovements StockMovement[]
+  appointment   Appointment?    @relation("AppointmentWorkOrder")
+
+  @@index([customerId, status])
+}
+
+model WorkOrderItem {
+  id            String   @id @default(cuid())
+  workOrderId   String
+  workOrder     WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  serviceId     String?
+  service       Service? @relation(fields: [serviceId], references: [id])
+  description   String
+  upholsteryType String?
+  quantity      Int      @default(1)
+  unitPrice     Decimal  @db.Decimal(10,2)
+  total         Decimal  @db.Decimal(10,2)
+}
+
+model WorkOrderServiceDetail {
+  id             String    @id @default(cuid())
+  workOrderId    String
+  workOrder      WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  upholsteryType String?
+  seatsQty       Int?
+  condition      String?
+  stains         String?
+  fabricNotes    String?
+  productsUsed   String?
+  procedures     String?
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id])
+  quoteId       String?
+  workOrderId   String?           @unique
+  workOrder     WorkOrder?        @relation("AppointmentWorkOrder", fields: [workOrderId], references: [id])
+  startAt       DateTime
+  endAt         DateTime?
+  addressSnapshot Json?
+  serviceType   String?
+  expectedValue Decimal?          @db.Decimal(10,2)
+  status        AppointmentStatus @default(SCHEDULED)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([startAt])
+  @@index([customerId])
+}
+
+model Receivable {
+  id          String           @id @default(cuid())
+  workOrderId String           @unique
+  workOrder   WorkOrder        @relation(fields: [workOrderId], references: [id])
+  customerId  String
+  customer    Customer         @relation(fields: [customerId], references: [id])
+  dueDate     DateTime?
+  amountTotal Decimal          @db.Decimal(10,2)
+  amountPaid  Decimal          @db.Decimal(10,2) @default(0)
+  balance     Decimal          @db.Decimal(10,2)
+  status      ReceivableStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  payments    Payment[]
+
+  @@index([customerId, status])
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  receivableId String
+  receivable   Receivable    @relation(fields: [receivableId], references: [id])
+  workOrderId  String
+  workOrder    WorkOrder     @relation(fields: [workOrderId], references: [id])
+  customerId   String
+  customer     Customer      @relation(fields: [customerId], references: [id])
+  amount       Decimal       @db.Decimal(10,2)
+  method       PaymentMethod
+  paidAt       DateTime      @default(now())
+  notes        String?
+  reference    String?
+  createdById  String?
+  createdAt    DateTime      @default(now())
+
+  @@index([paidAt])
+  @@index([workOrderId])
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  description String
+  category    String
+  amount      Decimal       @db.Decimal(10,2)
+  paidAt      DateTime      @default(now())
+  method      PaymentMethod?
+  notes       String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([paidAt])
+  @@index([category])
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  category    String?
+  description String?
+  unit        String?
+  stockQty    Decimal  @db.Decimal(10,2) @default(0)
+  minStock    Decimal  @db.Decimal(10,2) @default(0)
+  cost        Decimal? @db.Decimal(10,2)
+  supplier    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  movements   StockMovement[]
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id])
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(10,2)
+  unitCost    Decimal?          @db.Decimal(10,2)
+  reason      String?
+  workOrderId String?
+  workOrder   WorkOrder?        @relation(fields: [workOrderId], references: [id])
+  createdById String?
+  createdAt   DateTime          @default(now())
+
+  @@index([productId, createdAt])
+}
+
+model WorkOrderPhoto {
+  id          String    @id @default(cuid())
+  workOrderId String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  kind        PhotoKind
+  url         String
+  thumbnailUrl String?
+  note        String?
+  takenAt     DateTime?
+  uploadedById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([workOrderId, kind])
+}
+
+/// Arquivos enviados (fotos de OS e logo) quando STORAGE_DRIVER=db.
+/// Permite persistir uploads em produção sem disco/volume pago.
+model StoredFile {
+  id        String   @id @default(cuid())
+  filename  String   @unique
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}

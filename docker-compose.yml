@@ -1,0 +1,15 @@
+﻿services:
+  db:
+    image: postgres:16-alpine
+    container_name: estofaflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: estofaflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - estofaflow_pg:/var/lib/postgresql/data
+volumes:
+  estofaflow_pg:

@@ -1,0 +1,31 @@
+﻿services:
+  - type: web
+    name: braganca-higieclean-api
+    runtime: node
+    plan: free
+    rootDir: apps/api
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: 10000
+      - key: API_PREFIX
+        value: /api/v1
+      # Render Free não possui disco persistente: fotos e logo ficam no PostgreSQL (Neon).
+      - key: STORAGE_DRIVER
+        value: db
+      - key: DATABASE_URL
+        sync: false
+      # URL pública da API, usada nos links de fotos enviados por WhatsApp.
+      # Ex.: https://braganca-higieclean-api.onrender.com
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false

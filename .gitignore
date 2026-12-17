@@ -1,0 +1,13 @@
+﻿node_modules/
+dist/
+.env
+.env.local
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/api/uploads/
+apps/api/prisma/dev.db
+.vite/
+coverage/
+.neon
